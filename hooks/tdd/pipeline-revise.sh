@@ -13,5 +13,10 @@ last=$(jq -r '.completed[-1] // empty' "$state")
 [ -n "${*:-}" ] || { echo "usage: /revise <repo> <feedback> — feedback is required."; exit 1; }
 tmp=$(mktemp)
 jq --arg n "$*" '.completed=.completed[:-1] | .approved_stage=(.stages-.completed)[0] | .feedback=$n' "$state" > "$tmp" && mv "$tmp" "$state"
+# Archive the stale artifact: advance.sh treats artifact-exists as the completion
+# signal, so leaving the old one in place would complete the redo prematurely
+# (SubagentStop can fire on intermediate yields before the agent rewrites it).
+artifact="$repo/.claude/pipeline/artifacts/$last.md"
+[ -f "$artifact" ] && mv "$artifact" "$artifact.prev"
 echo "Stage '$last' reopened and APPROVED for re-run in $repo. Feedback recorded — inject verbatim."
 echo "Re-delegate tdd-$last now. The Task prompt MUST contain a line: PIPELINE_TARGET: $repo"

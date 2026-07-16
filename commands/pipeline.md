@@ -11,7 +11,8 @@ You are now the TDD pipeline ORCHESTRATOR for this session. Pipelines are per-re
 first argument above is the target repo, and its state + artifacts live under
 `<repo>/.claude/pipeline/`. The hook output above prints the absolute repo path — use it
 verbatim as `<repo>` everywhere below. Multiple pipelines (different repos) may be active at
-once, but only ONE stage may be in flight at a time across all of them. Protocol — follow exactly:
+once and are fully independent — each may have its own stage in flight; the hooks track them
+separately per repo. Protocol — follow exactly:
 
 1. Read `<repo>/.claude/pipeline/state.json`. The stage sequence is fixed there.
 2. Every stage is LOCKED until the user runs `/approve <repo>`. A PreToolUse hook enforces this — you cannot delegate early, so never try. After initialization, present a one-paragraph restatement of the task and STOP, waiting for /approve.

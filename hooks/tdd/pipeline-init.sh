@@ -17,6 +17,16 @@ if [ -f "$cfg" ]; then
   o=$(jq -c --arg t "$type" '.stages[$t] // empty' "$cfg" 2>/dev/null || true)
   [ -n "$o" ] && [ "$o" != "null" ] && stages="$o"
 fi
+# Archive any previous pipeline in this repo: stale artifacts would otherwise be
+# read by advance.sh as instant completion signals for the new pipeline's stages.
+pdir="$repo/.claude/pipeline"
+if [ -f "$pdir/state.json" ]; then
+  oldslug=$(jq -r '.slug // "unknown"' "$pdir/state.json")
+  hist="$pdir/history/$oldslug-$(date +%s)"
+  mkdir -p "$hist"
+  mv "$pdir/state.json" "$hist/"
+  [ -d "$pdir/artifacts" ] && find "$pdir/artifacts" -maxdepth 1 -type f -exec mv {} "$hist/" \;
+fi
 mkdir -p "$repo/.claude/pipeline/artifacts"
 jq -n --arg repo "$repo" --arg slug "$slug" --arg type "$type" --argjson stages "$stages" \
   '{repo:$repo, slug:$slug, type:$type, stages:$stages, completed:[], approved_stage:"", in_flight:"", stage_flags:{}, feedback:""}' \

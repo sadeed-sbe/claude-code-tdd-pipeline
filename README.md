@@ -26,9 +26,14 @@ nothing happens until you run `/approve`. Hooks enforce the guarantees:
 - **Stage gate** — a stage can only start when it's next in sequence *and* you've
   approved it.
 - **Red-first gate** — during the developer stage, implementation edits are blocked
-  until a failing test file has been written.
+  until a test file has been written; with a per-repo `test_cmd` configured, the
+  suite must additionally be **proven to fail** (a passing test proves nothing).
+- **Green gate** — with `test_cmd`, the developer stage cannot complete while the
+  suite fails; the hook blocks the agent from stopping and feeds the failures back.
 - **Completion by artifact** — a stage is only "done" when its artifact file exists,
   not when the model claims it is.
+- **Verdict enforcement** — the reviewer's APPROVE / REQUEST_CHANGES is machine-read
+  from its artifact; a REQUEST_CHANGES cannot silently close the pipeline.
 - **Lint on every edit** — optional per-repo lint command runs after each edit.
 
 ## Layout
@@ -36,6 +41,7 @@ nothing happens until you run `/approve`. Hooks enforce the guarantees:
 ```
 ├── PIPELINE.md            # full workflow documentation
 ├── install.sh             # installer (copies files + merges hook wiring)
+├── uninstall.sh           # removes the harness, keeps your other settings
 ├── settings.hooks.json    # the hooks block merged into ~/.claude/settings.json
 ├── commands/              # slash commands  → ~/.claude/commands/
 ├── agents/                # tdd-* subagents → ~/.claude/agents/
@@ -93,23 +99,35 @@ Restart Claude Code afterward so the `settings.json` changes take effect.
 /prime
 ```
 
-Companion (non-pipeline) commands are also installed: `/my-plan`, `/my-review`,
-`/my-tdd`.
-
 See **[PIPELINE.md](PIPELINE.md)** for the full flow, scenarios, steering levers,
 per-repo config (`.claude/pipeline.config.json`), and how to modify each piece.
 
+## Per-repo configuration (optional but recommended)
+
+Drop a `.claude/pipeline.config.json` in a target repo to unlock the strongest
+enforcement:
+
+```json
+{
+  "test_cmd": "npm test --silent",
+  "lint_cmd": "npx eslint --fix"
+}
+```
+
+With `test_cmd` set, RED must be *proven* (the suite actually fails before
+implementation edits are allowed) and GREEN is *verified* (the developer stage
+cannot complete until the suite passes). Without it, enforcement falls back to
+file-pattern + artifact checks. See PIPELINE.md §5 for all keys.
+
 ## Uninstall
 
-Remove the hooks block from `~/.claude/settings.json` (or restore a `.bak`), then
-delete the installed files:
-
 ```bash
-rm -f  ~/.claude/PIPELINE.md
-rm -f  ~/.claude/commands/{pipeline,approve,revise,pipeline-status,prime,my-plan,my-review,my-tdd}.md
-rm -f  ~/.claude/agents/tdd-*.md
-rm -rf ~/.claude/hooks/tdd
+./uninstall.sh              # or --dry-run first
 ```
+
+Removes the installed commands, agents, hooks and docs, and strips the harness's
+hook entries from `settings.json` (your other settings and hooks are kept, with a
+timestamped backup). Per-repo pipeline state is left untouched.
 
 ## Notes
 

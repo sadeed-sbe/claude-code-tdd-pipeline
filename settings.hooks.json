@@ -26,7 +26,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.claude/hooks/tdd/test-gate.sh"
+            "command": "bash ~/.claude/hooks/tdd/test-gate.sh",
+            "timeout": 600
           }
         ]
       }
@@ -37,7 +38,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.claude/hooks/tdd/advance.sh"
+            "command": "bash ~/.claude/hooks/tdd/advance.sh",
+            "timeout": 600
           }
         ]
       }
